@@ -2,17 +2,16 @@
 
 | | |
 |---|---|
-| **Fecha de inicio** | dd/mm/aaaa |
-| **Fecha de fin** | dd/mm/aaaa |
-| **Tiempo dedicado** | X horas |
-| **Rama de Git** | `temaXX` |
+| **Fecha de inicio** | 11/11/2026 |
+| **Fecha de fin** | 25/11/2026 |
+| **Tiempo dedicado** | 7 horas |
+| **Rama de Git** | `tema01` |
 
 ---
 
 ## 1. 🎯 Objetivo del tema
 
-<!-- Explica con TUS palabras qué había que conseguir en este tema (2-4 líneas).
-     No copies el enunciado. -->
+Lanzar una pagina en local host usando laravel y docker.
 
 ---
 
@@ -101,6 +100,6 @@ comando o cambio que lo resolvió
 
 ## 6. 💭 Conclusiones
 
-- **Qué he aprendido:** ...
-- **Qué me ha costado más:** ...
-- **Qué haría diferente / dudas pendientes:** ...
+- **Qué he aprendido:** He aprendido a usar docker y entender los usos qeu tiene.
+- **Qué me ha costado más:** La instalacion de laravel a causa del mac.
+- **Qué haría diferente / dudas pendientes:** Haber investigado antes sobre como usar correctamente docker en un dispositivo con MacOS
