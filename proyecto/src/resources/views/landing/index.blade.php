@@ -1,20 +1,13 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>Inicio</title>    
-</head>
-<body>
-    <header>
-        <h1>Bienvenido a nuestra web</h1>
-    </header>
+@extends('landing.layouts.landing')
 
-    <main>
-        <p>Esta es la página de inicio.</p>
-    </main>
+@section('title', 'Inicio - Agencia de Viajes')
 
-    <footer>
-        <p>Pie de página &copy; 2025</p>
-    </footer>
-</body>
-</html>
+@section('header')
+    <h1>Agencia de Viajes Horizonte</h1>
+@endsection
+
+@section('content')
+    <div style="text-align: center;">
+        <img src="{{ asset('assets/images/portada.jpg') }}" alt="Imagen de portada de destinos turísticos" width="600">
+    </div>
+@endsection

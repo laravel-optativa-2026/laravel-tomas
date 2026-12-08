@@ -1,20 +1,11 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>Sobre nosotros</title>
-</head>
-<body>
-    <header>
-        <h1>Sobre nosotros</h1>
-    </header>
+@extends('landing.layouts.landing')
 
-    <main>
-        <p>Información sobre nuestra empresa.</p>
-    </main>
+@section('title', 'Sobre nosotros')
 
-    <footer>
-        <p>Pie de página &copy; 2025</p>
-    </footer>
-</body>
-</html>
+@section('header')
+    <h1>Sobre nosotros</h1>
+@endsection
+
+@section('content')
+    <p>Información sobre nuestra empresa.</p>
+@endsection
