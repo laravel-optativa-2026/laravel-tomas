@@ -1,108 +1,155 @@
-# Tema 03: Vistas con Blade y Componentes
+# Tema 04: Migraciones y Modelos en Laravel
 
 | | |
 |---|---|
-| **Fecha de inicio** | 05/12/2026 |
-| **Fecha de fin** | 08/12/2026 |
+| **Fecha de inicio** | 09/12/2026 |
+| **Fecha de fin** | 09/12/2026 |
 | **Tiempo dedicado** | 4 horas |
-| **Rama de Git** | `tema03` |
+| **Rama de Git** | `tema04` |
 
 ---
 
 ## 1. 🎯 Objetivo del tema
 
-Estructurar una aplicación web en Laravel (**"Agencia de Viajes"**) utilizando el motor de plantillas **Blade** con un layout base compartido, fragmentos reutilizables (**partials** para navegación y footer), **componentes anónimos** (`<x-card>`) y recursos estáticos cargados con `asset()`.
+Gestionar la estructura de la base de datos de forma versionada mediante **migraciones** en Laravel y vincular las tablas con **modelos Eloquent** (`Note` y `Employee`), aplicando claves primarias personalizadas no autoincrementales y propiedades de asignación masiva.
 
 ---
 
 ## 2. 🛠️ Desarrollo paso a paso
 
-### 2.1 Definición de rutas con nombre
+### 2.1 Configuración de conexión y migraciones iniciales
 
-Definimos las rutas principales de la aplicación usando `Route::view()` y nombres únicos para evitar escribir URLs fijas en las plantillas.
+Configuramos la conexión MySQL en `src/.env` apuntando al servicio `mysql` de Docker y creamos la base de datos `laravel` con cotejamiento `utf8mb4` para lanzar las migraciones por defecto.
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=laravel
+DB_USERNAME=alumno
+DB_PASSWORD=alumno
+```
+
+```sql
+CREATE DATABASE `laravel` DEFAULT CHARACTER SET = 'utf8mb4';
+```
+
+```bash
+docker compose exec php bash
+php artisan migrate
+```
+
+### 2.2 Migración inicial de `employees`
+
+Creamos la migración `create_employees_table` y definimos los campos en `database/migrations/` con `emp_id` como clave primaria entera no autoincremental.
+
+```bash
+php artisan make:migration create_employees_table
+```
+
+```php
+// database/migrations/YYYY_MM_DD_HHMMSS_create_employees_table.php
+public function up(): void
+{
+    Schema::create('employees', function (Blueprint $table) {
+        $table->integer('emp_id')->primary();
+        $table->string('emp_firstname', 100)->notNullable();
+        $table->string('emp_lastname', 100)->notNullable();
+        $table->date('emp_birth_date')->notNullable();
+        $table->date('emp_hire_date')->notNullable();
+        $table->timestamps();
+    });
+}
+
+public function down(): void
+{
+    Schema::dropIfExists('employees');
+}
+```
+
+### 2.3 Segunda migración: añadir `salary` sin perder datos
+
+Para alterar la tabla existente respetando el historial de migraciones, generamos `add_salary_to_employees_table` y ubicamos el campo `salary` después de `emp_hire_date`.
+
+```bash
+php artisan make:migration add_salary_to_employees_table
+```
+
+```php
+// database/migrations/YYYY_MM_DD_HHMMSS_add_salary_to_employees_table.php
+public function up(): void
+{
+    Schema::table('employees', function (Blueprint $table) {
+        $table->float('salary')->notNullable()->after('emp_hire_date');
+    });
+}
+
+public function down(): void
+{
+    Schema::table('employees', function (Blueprint $table) {
+        $table->dropColumn('salary');
+    });
+}
+```
+
+```bash
+php artisan migrate
+```
+
+![Migraciones ejecutadas y estructura de employees](img/tema04/01-migraciones-tabla-employees.png)
+
+### 2.4 Configuración del modelo `Employee` y prueba Eloquent
+
+Generamos el modelo `Employee` en `app/Models/Employee.php` y configuramos sus propiedades para adaptar Eloquent a una tabla con clave primaria personalizada (`emp_id`) sin autoincremento.
+
+```bash
+php artisan make:model Employee
+```
+
+```php
+// app/Models/Employee.php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Employee extends Model
+{
+    protected $table = 'employees';
+    protected $primaryKey = 'emp_id';
+    public $incrementing = false;
+    protected $keyType = 'int';
+
+    protected $fillable = [
+        'emp_id',
+        'emp_firstname',
+        'emp_lastname',
+        'emp_birth_date',
+        'emp_hire_date',
+        'salary',
+    ];
+}
+```
+
+Añadimos una ruta temporal `/crear-empleado` en `routes/web.php` para verificar la inserción mediante Eloquent:
 
 ```php
 // routes/web.php
-Route::view('/', 'landing.index')->name('home');
-Route::view('/services', 'landing.services')->name('services');
-Route::view('/contact', 'landing.contact')->name('contact');
-```
+use App\Models\Employee;
 
-### 2.2 Layout base y Partials (`nav` y `footer`)
+Route::get('/crear-empleado', function () {
+    $employee = new Employee();
+    $employee->emp_id = 1001;
+    $employee->emp_firstname = 'Carlos';
+    $employee->emp_lastname = 'Pérez';
+    $employee->emp_birth_date = '1995-05-15';
+    $employee->emp_hire_date = '2024-09-01';
+    $employee->salary = 2450.50;
+    $employee->save();
 
-Creamos una plantilla maestra en `resources/views/landing/layouts/landing.blade.php` con `@yield` para los huecos dinámicos e `@include` para la barra de navegación y el pie de página situados en `resources/views/_partials/`.
-
-```html
-<!-- resources/views/landing/layouts/landing.blade.php -->
-<head>
-    <title>@yield('title')</title>
-    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
-</head>
-<body>
-    <header>
-        @include('_partials.nav')
-        @yield('header')
-    </header>
-    <main>@yield('content')</main>
-    @include('_partials.footer')
-</body>
-```
-
-```html
-<!-- resources/views/_partials/nav.blade.php -->
-<nav>
-    <ul>
-        <li><a href="{{ route('home') }}">Inicio</a></li>
-        <li><a href="{{ route('services') }}">Servicios</a></li>
-        <li><a href="{{ route('contact') }}">Contacto</a></li>
-    </ul>
-</nav>
-```
-
-### 2.3 Componente anónimo `<x-card>` y vista de Servicios
-
-Encapsulamos el diseño de cada destino en `resources/views/components/card.blade.php` mediante `@props` y `{{ $slot }}` para reutilizarlo en `services.blade.php`.
-
-```html
-<!-- resources/views/components/card.blade.php -->
-@props(['title', 'image', 'price', 'days', 'url'])
-
-<article class="card">
-    <img src="{{ asset('assets/images/' . $image) }}" alt="Destino {{ $title }}" width="100%">
-    <h2>{{ $title }}</h2>
-    <p><strong>Precio:</strong> {{ $price }} € | <strong>Duración:</strong> {{ $days }} días</p>
-    <div>{{ $slot }}</div>
-    <a href="{{ $url }}" target="_blank" class="btn">Ver información turística</a>
-</article>
-```
-
-```html
-<!-- resources/views/landing/services.blade.php -->
-@extends('landing.layouts.landing')
-@section('title', 'Servicios - Destinos')
-@section('header') <h1>Nuestros Destinos</h1> @endsection
-
-@section('content')
-    <div class="grid-cards">
-        <x-card title="París" image="paris.jpg" price="450" days="4" url="[https://parisjetaime.com/spa/](https://parisjetaime.com/spa/)">
-            <p>Descubre la Torre Eiffel y el Museo del Louvre con vuelo y hotel incluidos.</p>
-        </x-card>
-        <!-- Resto de tarjetas (Roma, Tokio) -->
-    </div>
-@endsection
-```
-
-![Vista de servicios con componentes Blade](img/tema03/01-servicios-practica.png)
-
-### 2.4 Vistas de Inicio y Contacto y estilos CSS
-
-Implementamos `index.blade.php` (título e imagen centrada de portada) y `contact.blade.php` (mapa estático y enlaces `tel:` y `mailto:`), aplicando el diseño de rejilla en `public/assets/css/style.css`.
-
-```css
-/* public/assets/css/style.css */
-nav ul { display: flex; gap: 20px; list-style: none; padding: 0; }
-.grid-cards { display: flex; flex-wrap: wrap; gap: 20px; }
-.card { border: 1px solid #ccc; background: #fff; padding: 15px; width: 260px; }
+    return 'Empleado creado correctamente';
+});
 ```
 
 ---
@@ -111,66 +158,68 @@ nav ul { display: flex; gap: 20px; list-style: none; padding: 0; }
 
 | Comando | Para qué sirve |
 |---------|----------------|
-| `php artisan view:clear` | Limpia la caché de vistas compiladas cuando Blade no reconoce cambios o nuevos componentes. |
-| `mkdir -p resources/views/components` | Crea el directorio estándar donde Laravel busca automáticamente los componentes `<x-...>`. |
-| `git checkout -b tema03` | Crea y cambia a la rama de trabajo del Tema 3. |
+| `php artisan migrate` | Ejecuta todas las migraciones pendientes y las registra en la tabla `migrations`. |
+| `php artisan migrate:status` | Muestra qué migraciones están aplicadas (`Ran`) y cuáles pendientes (`Pending`). |
+| `php artisan migrate:rollback` | Revierte el último lote (`batch`) de migraciones ejecutando su método `down()`. |
+| `php artisan make:migration <nombre>` | Crea un nuevo archivo de migración con marca de tiempo en `database/migrations/`. |
+| `php artisan make:model <Nombre>` | Genera una clase de modelo Eloquent en `app/Models/`. |
 
 ---
 
 ## 4. 🐞 Problemas encontrados y soluciones
 
-### Problema 1: Error `Unable to locate a class or view for component [card]`
+### Problema 1: Error `cp: .env: No such file or directory` y `no configuration file provided`
 
-**Qué estaba haciendo:** Cargando `/services` tras usar `<x-card>` en la vista.
+**Qué estaba haciendo:** Intentando copiar `.env` y ejecutar `docker compose` desde la carpeta raíz del repositorio.
 
 **Error:**
 
 ```text
-InvalidArgumentException - Internal Server Error
-Unable to locate a class or view for component [card].
+cp: .env: No such file or directory
+no configuration file provided: not found
 ```
 
-**Causa:** Laravel no crea por defecto la carpeta `resources/views/components/` y busca ahí los componentes anónimos por convención.
+**Causa:** El archivo `docker-compose.yml` se encuentra dentro de `proyecto/`, mientras que el proyecto Laravel y su `.env` están alojados en la subcarpeta `proyecto/src/`.
 
 **Solución:**
 
 ```bash
-mkdir -p resources/views/components
-php artisan view:clear
+cd proyecto/src
+cp .env.example .env
+cd ..
+docker compose exec php bash
 ```
 
-**Fuente:** [Documentación oficial de Laravel - Blade Components](https://laravel.com/docs/12.x/blade#anonymous-components)
+**Fuente:** [Documentación oficial de Docker Compose - CLI](https://docs.docker.com/compose/reference/)
 
-### Problema 2: La página cargaba sin estilos CSS
+### Problema 2: Error al conectar el gestor de base de datos en el puerto `3306`
 
-**Qué estaba haciendo:** Enlazando `style.css` en el layout y recargando en el navegador.
+**Qué estaba haciendo:** Probando la conexión desde el equipo anfitrión hacia el contenedor MySQL de Docker en el puerto `3306`.
 
 **Error:**
 
 ```text
-HTML renderizado sin estilos (menú en lista vertical y tipografía por defecto).
+Error al probar conexión en puerto 3306 (conflicto con servicio local MariaDB).
 ```
 
-**Causa:** Los recursos estáticos accesibles por `asset()` deben alojarse en `public/` (`public/assets/css/style.css`), además de existir caché previa en Safari.
+**Causa:** El puerto `3306` local estaba ocupado por otra instancia de MariaDB, mientras que el contenedor Docker (`proyecto-mysql-1`) publica el servicio en el puerto externo `3311`.
 
-**Solución:** Verificar la ruta en `public/assets/css/style.css` y forzar recarga sin caché (`Cmd + Option + R`).
+**Solución:** Configurar el cliente SQL externo en `127.0.0.1` y puerto `3311`, manteniendo `DB_HOST=mysql` y `DB_PORT=3306` en `src/.env` para la comunicación interna de Docker.
 
-**Fuente:** [Documentación oficial de Laravel - Helpers `asset()`](https://laravel.com/docs/12.x/helpers#method-asset)
+**Fuente:** [Documentación oficial de Laravel - Database Configuration](https://laravel.com/docs/12.x/database#configuration)
 
 ---
 
 ## 5. ✅ Resultado final
 
-![Vista Inicio de la Agencia de Viajes](img/tema03/97-resultado-inicio.png)
+![Estado de migraciones y columnas de la tabla employees](img/tema04/98-resultado-estructura-employees.png)
 
-![Vista Servicios con rejilla de componentes](img/tema03/98-resultado-servicios.png)
-
-![Vista Contacto con mapa y datos](img/tema03/99-resultado-contacto.png)
+![Registro de prueba insertado en employees desde Eloquent](img/tema04/99-resultado-registro-empleado.png)
 
 ---
 
 ## 6. 💭 Conclusiones
 
-- **Qué he aprendido:** A modularizar vistas con Blade usando herencia (`@extends`/`@yield`), partials (`@include`), componentes anónimos con `@props` y `$slot`, y los helpers `route()` y `asset()`.
-- **Qué me ha costado más:** Diferenciar qué carpetas van en `resources/views/` y cuáles en `public/`, además de la convención exacta de `resources/views/components/`.
-- **Qué haría diferente / dudas pendientes:** Crear desde el inicio toda la estructura de directorios antes de picar código y explorar el uso de Tailwind CSS en Blade.
+- **Qué he aprendido:** A versionar cambios en la base de datos mediante migraciones (`up()` y `down()`), alterar tablas existentes sin perder registros y configurar modelos Eloquent cuando la clave primaria no sigue la convención `id` autoincremental.
+- **Qué me ha costado más:** Diferenciar el puerto interno de Docker (`3306` en `.env`) del puerto mapeado hacia el host (`3311` en el cliente SQL) y ubicar correctamente las rutas de `src/` frente a `proyecto/`.
+- **Qué haría diferente / dudas pendientes:** Utilizar `php artisan make:model Nombre -m` cuando se creen entidades desde cero para generar modelo y migración en un solo paso.
