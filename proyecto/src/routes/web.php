@@ -2,10 +2,14 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Models\Note;
+use App\Http\Controllers\UserController;
 
+Route::get('/users', [UserController::class, 'index'])->name('user.index');
 Route::view('/', 'landing.index')->name('home');
 Route::view('/services', 'landing.services')->name('services');
 Route::view('/contact', 'landing.contact')->name('contact');
+Route::get('/filter', [UserController::class, 'filter'])->name('user.filter');
+Route::get('/create', [UserController::class, 'create'])->name('user.create');
 
 Route::get('/crear-nota', function () {
     $note = new Note();
