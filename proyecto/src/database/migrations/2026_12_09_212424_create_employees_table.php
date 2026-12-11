@@ -8,15 +8,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('employees', function (Blueprint $table) {
-            $table->float('salary')->notNullable()->after('emp_hire_date');
-        });
+       // Schema::table('employees', function (Blueprint $table) {
+          //  $table->float('salary')->notNullable()->after('emp_hire_date');
+       // });
     }
 
     public function down(): void
     {
-        Schema::table('employees', function (Blueprint $table) {
+        /*Schema::table('employees', function (Blueprint $table) {
             $table->dropColumn('salary');
-        });
+        });*/
     }
 };

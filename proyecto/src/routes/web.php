@@ -25,3 +25,7 @@ Route::get('/eliminar-nota', function () {
     }
     return 'No hay notas para eliminar';
 });
+
+Route::prefix('students')->group(function () {
+        
+});
